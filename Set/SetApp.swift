@@ -9,9 +9,11 @@ import SwiftUI
 
 @main
 struct SetApp: App {
+    private let game = SetViewModel(setModel: SetGameModel())
+    
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(setViewModel: game)
         }
     }
 }
