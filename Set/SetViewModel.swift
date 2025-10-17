@@ -16,11 +16,15 @@ class SetViewModel: ObservableObject {
     
     var selectedCards: [Card] { setModel.selectedCards }
     
+    var discardPile: [Card] { setModel.discardPile }
+    
     func choose (_ card: Card) { setModel.choose(card) }
     
     func newGame() { setModel.newGame() }
     
-    func giveMe3Cards() { setModel.giveMe3Cards() }
+    func dealThreeMoreCards() { setModel.dealThreeMoreCards() }
+    
+    func shuffle() { setModel.shuffle() }
     
     
     func status(for card: Card) -> CardView.SetStatus? {
