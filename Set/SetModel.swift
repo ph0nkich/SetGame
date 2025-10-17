@@ -12,6 +12,7 @@ struct SetGameModel {
     private(set) var cardsOnTable: [Card] = []
     private(set) var otherCards: [Card] = []
     private(set) var selectedCards: [Card] = []
+    private(set) var discardPile: [Card] = []
     
     init() {
         newGame()
@@ -43,52 +44,61 @@ struct SetGameModel {
         cardsOnTable = Array(deck.prefix(12))
         otherCards = Array(deck.dropFirst(12))
         selectedCards = []
+        
+        for index in cardsOnTable.indices {
+            cardsOnTable[index].isFaceUp = true
+        }
     }
     
-    mutating func giveMe3Cards() {
-        if selectedCards.count == 3 && isSet(selectedCards) {
+    mutating func discardMatchingSet() {
+        discardPile += selectedCards
+        cardsOnTable.removeAll(where: {card in
+            selectedCards.contains(where: { card.id == $0.id })
+        })
+        selectedCards.removeAll()
+    }
+    
+    mutating func dealThreeMoreCards() {
+        if isSet(selectedCards) {
             replaceMatchingCards()
         } else {
-            if otherCards.count >= 3 {
-                cardsOnTable += otherCards.prefix(3)
-                otherCards.removeFirst(3)
+            var newCards = Array(otherCards.prefix(3))
+            for index in newCards.indices {
+                newCards[index].isFaceUp = true
+            }
+            cardsOnTable += newCards
+            otherCards.removeFirst(min(3, otherCards.count))
+        }
+    }
+    
+    private mutating func replaceMatchingCards() {
+        var newCards = Array(otherCards.prefix(3))
+        for index in newCards.indices {
+            newCards[index].isFaceUp = true
+        }
+        otherCards.removeFirst(min(3, otherCards.count))
+        for cardToReplace in selectedCards {
+            if let index = cardsOnTable.firstIndex(where: { $0.id == cardToReplace.id }) {
+                if !newCards.isEmpty {
+                    cardsOnTable[index] = newCards.removeFirst()
+                }
             }
         }
+        discardPile += selectedCards
+        selectedCards.removeAll()
     }
     
     mutating func choose (_ card: Card) {
-        if let index = selectedCards.firstIndex(where: {$0.id == card.id}) {
-            if selectedCards.count < 3 {
+        if let index = selectedCards.firstIndex(where: { $0.id == card.id }) {
                 selectedCards.remove(at: index)
-            }
         } else {
             if selectedCards.count == 3 {
                 if isSet(selectedCards) {
-                    let cardWasInSet = selectedCards.contains(where: {$0.id == card.id})
-                    replaceMatchingCards()
-                    selectedCards.removeAll()
-                    if !cardWasInSet {
-                        selectedCards.append(card)
-                    }
-                } else {
-                    selectedCards.removeAll()
-                    selectedCards.append(card)
+                    discardMatchingSet()
                 }
-            } else {
-                selectedCards.append(card)
+                selectedCards.removeAll()
             }
-            
-        }
-    }
-    
-    mutating func replaceMatchingCards() {
-        cardsOnTable.removeAll { card in
-            selectedCards.contains { $0.id == card.id }
-        }
-        
-        if !otherCards.isEmpty {
-            cardsOnTable += otherCards.prefix(3)
-            otherCards.removeFirst(min(3, otherCards.count))
+            selectedCards.append(card)
         }
     }
     
@@ -102,12 +112,17 @@ struct SetGameModel {
         
         return isShapeSet && isShadeSet && isColorSet && isNumberSet
         }
+    
+    mutating func shuffle() {
+        cardsOnTable.shuffle()
+    }
         
 }
 
 struct Card: Identifiable {
     var id = UUID()
-    
+    var isFaceUp = false
+
     let shape: CardShape
     let shade: CardShade
     let color: CardColor
